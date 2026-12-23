@@ -1,0 +1,18 @@
+
+services:
+  php:
+    build: .
+    container_name: mediatheque-php
+    ports:
+      - "8000:80"
+    env_file:
+      - .env
+    volumes:
+      - .:/var/www/html
+    networks:
+      - bibliotech
+
+networks:
+  bibliotech:
+    external: true
+    name: bibliotech_default
