@@ -41,6 +41,8 @@ $ouvrages = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
     <a href="logout.php">Se déconnecter</a>
 
+    <a href="add_ouvrage.php">Ajouter un ouvrage</a>
+
     <hr>
     <form method="GET" action="index.php">
 
