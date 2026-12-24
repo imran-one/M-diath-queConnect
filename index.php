@@ -3,13 +3,23 @@
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/config/db.php';
 
-// Récupérer les catégories
-$sql = "SELECT id, libelle FROM category ORDER BY libelle";
+$search = trim($_GET['search'] ?? '');
+$sql = "SELECT ISBN, titre, auteur, annee, quantity
+        FROM ouvrages
+        WHERE titre LIKE :search_title
+           OR auteur LIKE :search_author
+        ORDER BY titre ASC";
 
 $stmt = $pdo->prepare($sql);
-$stmt->execute();
 
-$categories = $stmt->fetchAll(PDO::FETCH_ASSOC);
+$searchTerm = '%' . $search . '%';
+
+$stmt->execute([
+    'search_title' => $searchTerm,
+    'search_author' => $searchTerm
+]);
+
+$ouvrages = $stmt->fetchAll(PDO::FETCH_ASSOC);
 ?>
 
 <!DOCTYPE html>
@@ -32,16 +42,38 @@ $categories = $stmt->fetchAll(PDO::FETCH_ASSOC);
     <a href="logout.php">Se déconnecter</a>
 
     <hr>
+    <form method="GET" action="index.php">
 
-    <h2>Liste des catégories</h2>
+        <input
+            type="text"
+            name="search"
+            placeholder="Rechercher par titre ou auteur"
 
-    <?php if (count($categories) > 0): ?>
+            value="<?= htmlspecialchars($search, ENT_QUOTES, 'UTF-8') ?>">
+
+        <button type="submit">Rechercher</button>
+
+    </form>
+    <h2>Catalogue des ouvrages</h2>
+
+    <?php if (count($ouvrages) > 0): ?>
 
         <ul>
-            <?php foreach ($categories as $category): ?>
+            <?php foreach ($ouvrages as $ouvrage): ?>
 
                 <li>
-                    <?= htmlspecialchars($category['libelle'], ENT_QUOTES, 'UTF-8') ?>
+                    <strong>
+                        <?= htmlspecialchars($ouvrage['titre'], ENT_QUOTES, 'UTF-8') ?>
+                    </strong>
+
+                    - Auteur :
+                    <?= htmlspecialchars($ouvrage['auteur'], ENT_QUOTES, 'UTF-8') ?>
+
+                    - Année :
+                    <?= htmlspecialchars((string) $ouvrage['annee'], ENT_QUOTES, 'UTF-8') ?>
+
+                    - Quantité :
+                    <?= htmlspecialchars((string) $ouvrage['quantity'], ENT_QUOTES, 'UTF-8') ?>
                 </li>
 
             <?php endforeach; ?>
@@ -49,9 +81,10 @@ $categories = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
     <?php else: ?>
 
-        <p>Aucune catégorie disponible.</p>
+        <p>Aucun ouvrage disponible.</p>
 
     <?php endif; ?>
 
 </body>
+
 </html>
