@@ -26,6 +26,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $quantity === ''
     ) {
         $error = "Tous les champs sont obligatoires.";
+    } elseif (strlen($isbn) !== 13) {
+        $error = "L'ISBN doit contenir exactement 13 caractères.";
     } elseif (
         filter_var($annee, FILTER_VALIDATE_INT) === false ||
         filter_var($quantity, FILTER_VALIDATE_INT) === false ||
@@ -38,7 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         if ($error === '') {
-            $sql = "SELECT ISBN FROM ouvrages WHERE ISBN = :isbn";
+            $sql = "SELECT isbn FROM ouvrages WHERE isbn = :isbn";
 
             $stmt = $pdo->prepare($sql);
             $stmt->execute([
@@ -49,7 +51,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $error = "Cet ISBN existe déjà.";
             }
             if ($error === '') {
-                $sql = "SELECT id FROM category WHERE id = :id";
+                $sql = "SELECT id FROM categories WHERE id = :id";
                 $stmt = $pdo->prepare($sql);
 
                 foreach ($selectedCategories as $categoryId) {
@@ -74,8 +76,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             try {
                 $pdo->beginTransaction();
 
-                $sql = "INSERT INTO ouvrages (ISBN, titre, auteur, annee, quantity)
-            VALUES (:isbn, :titre, :auteur, :annee, :quantity)";
+                $sql = "INSERT INTO ouvrages (titre, auteur, isbn, annee_publication, nombre_exemplaires)
+                VALUES (:titre, :auteur, :isbn, :annee, :quantity)";
 
                 $stmt = $pdo->prepare($sql);
 
@@ -86,15 +88,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'annee' => $annee,
                     'quantity' => $quantity
                 ]);
-                $sqlCategory = "INSERT INTO ouvrage_categorie (category_id, ouvrages_ISBN)
-                VALUES (:category_id, :isbn)";
+                $ouvrageId = $pdo->lastInsertId();
+                $sqlCategory = "INSERT INTO ouvrage_categorie (ouvrage_id, categorie_id)
+                VALUES (:ouvrage_id, :categorie_id)";
 
                 $stmtCategory = $pdo->prepare($sqlCategory);
 
                 foreach ($selectedCategories as $categoryId) {
                     $stmtCategory->execute([
-                        'category_id' => $categoryId,
-                        'isbn' => $isbn
+                        'ouvrage_id' => $ouvrageId,
+                        'categorie_id' => $categoryId
                     ]);
                 }
                 $pdo->commit();
@@ -112,7 +115,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 
-$sql = "SELECT id, libelle FROM category ORDER BY libelle ASC";
+$sql = "SELECT id, libelle FROM categories ORDER BY libelle ASC";
 
 $stmt = $pdo->prepare($sql);
 $stmt->execute();
@@ -143,7 +146,7 @@ $categories = $stmt->fetchAll(PDO::FETCH_ASSOC);
     <form method="POST" action="add_ouvrage.php">
 
         <label for="isbn">ISBN :</label>
-        <input type="text" id="isbn" name="isbn" maxlength="17" value="<?= htmlspecialchars($isbn, ENT_QUOTES, 'UTF-8') ?>" required>
+        <input type="text" id="isbn" name="isbn" maxlength="13" minlength="13" value="<?= htmlspecialchars($isbn, ENT_QUOTES, 'UTF-8') ?>" required>
 
         <br><br>
 
